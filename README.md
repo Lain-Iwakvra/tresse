@@ -87,11 +87,14 @@ Le second onglet produit automatiquement une collection d'images :
 Le générateur énumère tous les motifs réduits de q croisements, puis applique
 les filtres suivants, tous automatiques :
 
-1. aucun brin isolé et **un seul composant** à la fermeture ;
-2. suppression des motifs qui ne diffèrent que par un **décalage cyclique** ;
-3. suppression de leurs **miroirs** (inversion dessus/dessous) ;
-4. suppression de leur **lecture à l'envers** (ordre inversé) ;
-5. suppression finale des images rigoureusement identiques (comparaison du
+1. suppression des motifs où deux croisements **s'annulent**, y compris à la
+   jonction entre deux répétitions ou à travers des croisements indépendants
+   qui commutent ;
+2. aucun brin isolé et **un seul composant** à la fermeture ;
+3. suppression des motifs qui ne diffèrent que par un **décalage cyclique** ;
+4. suppression de leurs **miroirs** (inversion dessus/dessous) ;
+5. suppression de leur **lecture à l'envers** (ordre inversé) ;
+6. suppression finale des images rigoureusement identiques (comparaison du
    tampon de pixels avant écriture).
 
 Les tresses retenues sont réparties en **familles** : une famille regroupe les

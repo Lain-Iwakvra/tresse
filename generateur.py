@@ -1,9 +1,11 @@
 """Génération automatique d'une collection d'images de tresses.
 
 Pour n brins et q étapes, on énumère tous les mots réduits (suite de
-croisements sans annulation immédiate).  On ne conserve que les motifs où
-chaque brin participe à au moins un croisement et dont la fermeture ne forme
-qu'un seul composant.  Les motifs sont rangés par famille de croisements
+croisements sans annulation immédiate).  Sont écartés les motifs où deux
+croisements s'annulent, y compris à la jonction entre deux répétitions ou
+à travers des croisements indépendants qui commutent.  On ne conserve que les
+motifs où chaque brin participe à au moins un croisement et dont la fermeture
+ne forme qu'un seul composant.  Les motifs sont rangés par famille de croisements
 (mêmes positions, variantes de dessus/dessous).  Dans chaque famille, les
 motifs qui ne diffèrent que par un décalage, un miroir ou un sens de lecture
 sont considérés comme identiques, tout comme les images finalement identiques.
@@ -33,6 +35,7 @@ class Statistiques:
     candidats: int = 0
     retenus: int = 0
     equivalents: int = 0
+    annules: int = 0
     familles: int = 0
     doublons: int = 0
     ecrits: int = 0
@@ -100,6 +103,33 @@ def est_retenu(modele: Modele) -> bool:
     return not modele.brins_non_tresses() and len(modele.composants_fermes()) == 1
 
 
+def contient_annulation(
+    motif: Sequence[Croisement], repetitions: int = 1
+) -> bool:
+    """Vrai si deux croisements s'annulent dans la tresse répétée.
+
+    On détecte les paires σ_i / σ_i⁻¹ adjacentes, y compris à la frontière
+    entre deux répétitions, mais aussi celles séparées par des croisements
+    sur des paires de brins disjointes (qui commutent avec σ_i).
+    """
+    if repetitions < 1 or not motif:
+        return False
+
+    suite = list(motif) * repetitions
+    derniere: dict[tuple[int, bool], int] = {}
+    bloquant: dict[int, int] = {}
+    for index, croisement in enumerate(suite):
+        position = croisement.position
+        inverse = (position, not croisement.dessus)
+        if inverse in derniere and bloquant.get(position, -1) < derniere[inverse]:
+            return True
+        derniere[(position, croisement.dessus)] = index
+        # Un croisement en position p ne commute pas avec p-1 ni p+1.
+        for voisine in (position - 1, position + 1):
+            bloquant[voisine] = index
+    return False
+
+
 def cle_canonique(motif: Sequence[Croisement]) -> tuple[tuple[int, int], ...]:
     """Clé unique d'une tresse à rotation, miroir et lecture à l'envers près.
 
@@ -158,7 +188,8 @@ def generer_collection(
     Chaque famille de croisements est rangée dans un sous-dossier.  Au sein
     d'une famille, les variantes de dessus/dessous équivalentes par rotation,
     miroir ou lecture à l'envers sont écartées avant tout rendu ; les doublons
-    restants sont détectés sur le tampon de pixels.
+    restants sont détectés sur le tampon de pixels.  Les motifs contenant une
+    annulation (même entre deux répétitions) sont écartés.
     ``progression(candidats, ecrits)`` est appelée après chaque motif examiné.
     """
     valider_parametres(brins, etapes, repetitions)
@@ -190,7 +221,9 @@ def generer_collection(
         except ErreurMotif as erreur:  # ne doit pas arriver, mais reste sûr
             raise ErreurGenerateur(str(erreur)) from erreur
 
-        if est_retenu(modele):
+        if contient_annulation(motif, repetitions):
+            stats.annules += 1
+        elif est_retenu(modele):
             stats.retenus += 1
             cle = cle_canonique(motif)
             if cle in canoniques:

@@ -416,8 +416,9 @@ class Application(tk.Tk):
         ttk.Label(
             carte,
             text="Les tresses sont rangées par famille de croisements. Sont "
-            "écartés les motifs identiques à rotation, miroir ou lecture à "
-            "l'envers près, ainsi que les images identiques ; seuls des "
+            "écartés les motifs où deux croisements s'annulent (même entre "
+            "répétitions), les motifs identiques à rotation, miroir ou lecture "
+            "à l'envers près, ainsi que les images identiques ; seuls des "
             "fichiers PNG sont créés.",
             style="Mut.TLabel", wraplength=620, justify="left",
         ).pack(anchor="w", pady=(12, 10))
@@ -542,7 +543,8 @@ class Application(tk.Tk):
                     f"{stats.candidats} motif(s) examiné(s) · "
                     f"{stats.familles} famille(s) · "
                     f"{stats.equivalents} décalage(s)/miroir(s)/inverse(s) "
-                    f"écarté(s) · {stats.doublons} doublon(s) supprimé(s)."
+                    f"écarté(s) · {stats.annules} annulation(s) écartée(s) · "
+                    f"{stats.doublons} doublon(s) supprimé(s)."
                 )
                 if stats.ecrits == 0 and not stats.candidats:
                     texte = (
