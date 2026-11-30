@@ -3,9 +3,10 @@
 Pour n brins et q étapes, on énumère tous les mots réduits (suite de
 croisements sans annulation immédiate).  On ne conserve que les motifs où
 chaque brin participe à au moins un croisement et dont la fermeture ne forme
-qu'un seul composant.  Les motifs qui ne diffèrent que par un décalage, un
-miroir ou un sens de lecture sont considérés comme identiques, tout comme
-les images finalement identiques.
+qu'un seul composant.  Les motifs sont rangés par famille de croisements
+(mêmes positions, variantes de dessus/dessous).  Dans chaque famille, les
+motifs qui ne diffèrent que par un décalage, un miroir ou un sens de lecture
+sont considérés comme identiques, tout comme les images finalement identiques.
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ class Statistiques:
     candidats: int = 0
     retenus: int = 0
     equivalents: int = 0
+    familles: int = 0
     doublons: int = 0
     ecrits: int = 0
 
@@ -123,6 +125,24 @@ def cle_canonique(motif: Sequence[Croisement]) -> tuple[tuple[int, int], ...]:
     return min(variantes)
 
 
+def cle_famille(motif: Sequence[Croisement]) -> tuple[int, ...]:
+    """Clé de famille : positions des croisements, à rotation et sens près.
+
+    Le miroir n'influe pas sur les positions, donc il ne change pas la famille.
+    Deux motifs qui ont les mêmes croisements mais des dessus/dessous différents
+    partagent cette clé.
+    """
+    positions = tuple(croisement.position for croisement in motif)
+    if not positions:
+        return ()
+    variantes = []
+    for sens_inverse in (False, True):
+        suite = tuple(reversed(positions)) if sens_inverse else positions
+        for decalage in range(len(suite)):
+            variantes.append(suite[decalage:] + suite[:decalage])
+    return min(variantes)
+
+
 def generer_collection(
     brins: int,
     etapes: int,
@@ -135,10 +155,11 @@ def generer_collection(
 ) -> Statistiques:
     """Écrit les PNG des tresses retenues dans ``dossier``.
 
-    ``progression(candidats, ecrits)`` est appelée après chaque motif examiné
-    afin de permettre un affichage dans l'interface.  Les motifs équivalents
-    par rotation, miroir ou lecture à l'envers sont écartés avant tout rendu ;
-    les doublons restants sont détectés sur le tampon de pixels.
+    Chaque famille de croisements est rangée dans un sous-dossier.  Au sein
+    d'une famille, les variantes de dessus/dessous équivalentes par rotation,
+    miroir ou lecture à l'envers sont écartées avant tout rendu ; les doublons
+    restants sont détectés sur le tampon de pixels.
+    ``progression(candidats, ecrits)`` est appelée après chaque motif examiné.
     """
     valider_parametres(brins, etapes, repetitions)
     if limite < 1:
@@ -160,6 +181,7 @@ def generer_collection(
 
     canoniques: set[tuple[tuple[int, int], ...]] = set()
     vus: set[bytes] = set()
+    familles: dict[tuple[int, ...], tuple[int, Path, int]] = {}
     for motif in motifs_reduits(brins, etapes):
         stats.candidats += 1
         modele = Modele(brins=brins, repetitions=repetitions)
@@ -175,6 +197,20 @@ def generer_collection(
                 stats.equivalents += 1
             else:
                 canoniques.add(cle)
+                cle_famille_motif = cle_famille(motif)
+                if cle_famille_motif not in familles:
+                    numero_famille = len(familles) + 1
+                    croisements_texte = "-".join(
+                        str(position) for position in cle_famille_motif
+                    )
+                    dossier_famille = (
+                        dossier
+                        / f"famille_{numero_famille:02d}_croisements_{croisements_texte}"
+                    )
+                    dossier_famille.mkdir(parents=True, exist_ok=True)
+                    familles[cle_famille_motif] = (numero_famille, dossier_famille, 0)
+                    stats.familles = len(familles)
+                numero_famille, dossier_famille, rang = familles[cle_famille_motif]
                 croisements = modele.etats_repetes()
                 largeur, hauteur = rendu.dimensions(brins, len(croisements))
                 image = rendu.PixelBackend(largeur, hauteur)
@@ -184,9 +220,16 @@ def generer_collection(
                     stats.doublons += 1
                 else:
                     vus.add(empreinte)
-                    nom = f"b{brins:02d}_q{etapes:02d}_{stats.ecrits + 1:04d}.png"
+                    nom = (
+                        f"b{brins:02d}_q{etapes:02d}_f{numero_famille:02d}"
+                        f"_{rang + 1:03d}.png"
+                    )
                     rendu.ecrire_png(
-                        str(dossier / nom), largeur, hauteur, image.pixels
+                        str(dossier_famille / nom), largeur, hauteur, image.pixels
+                    )
+                    rang += 1
+                    familles[cle_famille_motif] = (
+                        numero_famille, dossier_famille, rang
                     )
                     stats.ecrits += 1
 

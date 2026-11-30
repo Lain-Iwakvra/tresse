@@ -94,9 +94,22 @@ les filtres suivants, tous automatiques :
 5. suppression finale des images rigoureusement identiques (comparaison du
    tampon de pixels avant écriture).
 
-Le dossier ne contient que des fichiers **PNG**, nommés par exemple
-`b04_q03_0001.png`. Avec n=3 et q=2, les 8 motifs candidats ne produisent plus
-que **2 images** après ces déduplications.
+Les tresses retenues sont réparties en **familles** : une famille regroupe les
+motifs qui ont les mêmes positions de croisements (à rotation et sens de lecture
+près) et qui ne diffèrent que par le choix dessus/dessous. Chaque famille est
+stockée dans son propre sous-dossier de `tresses_generees`, par exemple :
+
+```
+tresses_generees/
+  famille_01_croisements_0-1/
+    b03_q02_f01_001.png
+    b03_q02_f01_002.png
+  famille_02_croisements_0-1-2/
+    b03_q03_f02_001.png
+```
+
+Seuls des fichiers **PNG** sont créés. Avec n=3 et q=2, les 8 motifs candidats
+donnent **1 famille de 2 variantes**.
 
 Deux conditions sont nécessaires pour obtenir des résultats : `q >= n-1` et `q`
 de même parité que `n-1` (une permutation à un seul cycle). Sinon aucun fichier

@@ -415,9 +415,10 @@ class Application(tk.Tk):
 
         ttk.Label(
             carte,
-            text="Sont écartés automatiquement les motifs identiques à rotation, "
-            "miroir ou lecture à l'envers près, ainsi que les images identiques "
-            "; seuls des fichiers PNG sont créés.",
+            text="Les tresses sont rangées par famille de croisements. Sont "
+            "écartés les motifs identiques à rotation, miroir ou lecture à "
+            "l'envers près, ainsi que les images identiques ; seuls des "
+            "fichiers PNG sont créés.",
             style="Mut.TLabel", wraplength=620, justify="left",
         ).pack(anchor="w", pady=(12, 10))
 
@@ -539,6 +540,7 @@ class Application(tk.Tk):
                     f"« {self.gen_dossier.get()} » · "
                     f"{stats.retenus} tresse(s) retenue(s) sur "
                     f"{stats.candidats} motif(s) examiné(s) · "
+                    f"{stats.familles} famille(s) · "
                     f"{stats.equivalents} décalage(s)/miroir(s)/inverse(s) "
                     f"écarté(s) · {stats.doublons} doublon(s) supprimé(s)."
                 )
